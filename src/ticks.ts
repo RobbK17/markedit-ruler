@@ -1,31 +1,49 @@
+import { findClusterBreak } from '@codemirror/state';
+
 export type TickKind = 'major' | 'mid' | 'minor';
 
-/** 1-based visual column. Tabs expand to `tabSize`; other characters count as one. */
+function tabSizeOfUnit(tabSize: number): number {
+  return tabSize > 0 ? tabSize : 1;
+}
+
+/** Next string index after the grapheme that starts at `index`. */
+function clusterEnd(text: string, index: number): number {
+  if (text[index] === '\t') return index + 1;
+  const next = findClusterBreak(text, index);
+  return next > index ? next : index + 1;
+}
+
+/** 1-based visual column. Tabs expand to `tabSize`. A grapheme, including emoji, counts as one. */
 export function columnAt(lineText: string, offset: number, tabSize: number): number {
-  const size = tabSize > 0 ? tabSize : 1;
+  const size = tabSizeOfUnit(tabSize);
   const end = Math.max(0, Math.min(offset, lineText.length));
   let column = 1;
-  for (let index = 0; index < end; index += 1) {
+  let index = 0;
+  while (index < end) {
     if (lineText[index] === '\t') {
       column += size - ((column - 1) % size);
-    } else {
-      column += 1;
+      index += 1;
+      continue;
     }
+    const next = clusterEnd(lineText, index);
+    if (next > end) break;
+    column += 1;
+    index = next;
   }
   return column;
 }
 
-/** Offset in `lineText` where a click on `column` should place the caret. */
+/** Offset in `lineText` where a click on `column` should place the caret. Always a grapheme boundary. */
 export function offsetAtColumn(lineText: string, column: number, tabSize: number): number {
-  const size = tabSize > 0 ? tabSize : 1;
+  const size = tabSizeOfUnit(tabSize);
   const target = Math.max(1, column);
   let visual = 1;
-  for (let index = 0; index < lineText.length; index += 1) {
-    const next = lineText[index] === '\t'
-      ? visual + (size - ((visual - 1) % size))
-      : visual + 1;
-    if (next > target) return index;
-    visual = next;
+  let index = 0;
+  while (index < lineText.length) {
+    const step = lineText[index] === '\t' ? size - ((visual - 1) % size) : 1;
+    if (visual + step > target) return index;
+    visual += step;
+    index = clusterEnd(lineText, index);
   }
   return lineText.length;
 }

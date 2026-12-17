@@ -41,7 +41,37 @@ function currentTabSize(): number {
   }
 }
 
-function drawRuler(view: EditorView, canvas: HTMLCanvasElement): void {
+/** The visual row that holds the caret. A wrapped line is only that row, not the whole logical line. */
+function caretRow(view: EditorView): { from: number; to: number; text: string; head: number } {
+  const range = view.state.selection.main;
+  const line = view.state.doc.lineAt(range.head);
+  let from = line.from;
+  let to = line.to;
+  if (view.lineWrapping) {
+    const coords = view.coordsAtPos(range.head, range.assoc < 0 ? -1 : 1) ?? view.coordsAtPos(range.head);
+    if (coords) {
+      const y = (coords.top + coords.bottom) / 2;
+      const scroller = view.scrollDOM.getBoundingClientRect();
+      const left = view.posAtCoords({ x: scroller.left + 1, y });
+      const right = view.posAtCoords({ x: scroller.right - 1, y });
+      if (left != null && right != null) {
+        from = Math.max(line.from, Math.min(left, right));
+        to = Math.min(line.to, Math.max(left, right, from));
+      }
+    }
+  }
+  return { from, to, head: range.head, text: view.state.sliceDoc(from, to) };
+}
+
+const caretMeasure = {};
+
+function logicalCaret(view: EditorView): { text: string; offset: number } {
+  const head = view.state.selection.main.head;
+  const line = view.state.doc.lineAt(head);
+  return { text: line.text, offset: head - line.from };
+}
+
+function paint(view: EditorView, canvas: HTMLCanvasElement, text: string, offset: number): void {
   const width = canvas.clientWidth;
   const height = RULER_HEIGHT;
   const dpr = window.devicePixelRatio || 1;
@@ -87,9 +117,7 @@ function drawRuler(view: EditorView, canvas: HTMLCanvasElement): void {
     context.fillText(label, labelX, 1);
   }
 
-  const head = view.state.selection.main.head;
-  const line = view.state.doc.lineAt(head);
-  const column = columnAt(line.text, head - line.from, currentTabSize());
+  const column = columnAt(text, offset, currentTabSize());
   const marker = origin + (column - 1) * charWidth;
   if (marker >= -6 && marker <= width + 6) {
     context.fillStyle = colors.caret;
@@ -111,17 +139,46 @@ function rulerPanel(view: EditorView): Panel {
   dom.append(canvas);
 
   let resize: ResizeObserver | undefined;
-  const draw = () => drawRuler(view, canvas);
+  const paintCaret = (text: string, offset: number) => paint(view, canvas, text, offset);
+  const draw = () => {
+    try {
+      const row = caretRow(view);
+      paintCaret(row.text, Math.max(0, row.head - row.from));
+    } catch {
+      const caret = logicalCaret(view);
+      paintCaret(caret.text, caret.offset);
+    }
+  };
+  const scheduleWrap = () => {
+    if (!view.lineWrapping) return;
+    view.requestMeasure({
+      key: caretMeasure,
+      read: (measured) => {
+        try {
+          return caretRow(measured);
+        } catch {
+          return null;
+        }
+      },
+      write: (row) => {
+        if (!row) return;
+        paintCaret(row.text, Math.max(0, row.head - row.from));
+      },
+    });
+  };
 
   dom.addEventListener('click', (event) => {
     const charWidth = view.defaultCharacterWidth;
     const origin = textOrigin(view, dom);
     const x = event.clientX - dom.getBoundingClientRect().left;
     const column = columnFromX(x, origin, charWidth);
-    const line = view.state.doc.lineAt(view.state.selection.main.head);
-    const pos = line.from + offsetAtColumn(line.text, column, currentTabSize());
+    const row = caretRow(view);
+    const line = view.state.doc.lineAt(row.head);
+    let pos = row.from + offsetAtColumn(row.text, column, currentTabSize());
+    const atWrapEnd = pos >= row.to && row.to < line.to;
+    if (atWrapEnd) pos = row.to;
     view.dispatch({
-      selection: EditorSelection.cursor(pos),
+      selection: EditorSelection.cursor(pos, atWrapEnd ? -1 : 0),
       scrollIntoView: true,
     });
     view.focus();
@@ -134,10 +191,14 @@ function rulerPanel(view: EditorView): Panel {
       view.scrollDOM.addEventListener('scroll', draw, { passive: true });
       resize = new ResizeObserver(draw);
       resize.observe(dom);
-      draw();
+      const caret = logicalCaret(view);
+      paintCaret(caret.text, caret.offset);
+      scheduleWrap();
     },
     update() {
-      draw();
+      const caret = logicalCaret(view);
+      paintCaret(caret.text, caret.offset);
+      scheduleWrap();
     },
     destroy() {
       view.scrollDOM.removeEventListener('scroll', draw);

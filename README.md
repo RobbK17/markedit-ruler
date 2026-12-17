@@ -1,8 +1,8 @@
 # markedit-ruler
 
-A column ruler across the top of [MarkEdit](https://github.com/MarkEdit-app/MarkEdit). Tick marks follow the editor text as it scrolls sideways, and a marker sits on the caret's column. Numbers land on column 1 and every tenth column.
+A column ruler across the top of [MarkEdit](https://github.com/MarkEdit-app/MarkEdit). Tick marks follow the editor text as it scrolls sideways, and a marker sits on the caret's column. On a wrapped line, that column is counted from the start of the row the caret is on. Numbers land on column 1 and every tenth column.
 
-Click a column to move the caret there on the current line. **Extensions → Column Ruler** hides the ruler.
+Click a column to move the caret there on the current row. The caret stays on a character boundary, so a click never lands inside an emoji. **Extensions → Column Ruler** hides the ruler.
 
 The marks line up with the characters when the editor font is monospace, which is MarkEdit's default. A proportional font still shows the average column width.
 
@@ -11,7 +11,7 @@ The marks line up with the characters when the editor font is monospace, which i
 In MarkEdit, open **Extensions → Actions → Install from URL…** and paste:
 
 ```
-https://github.com/RobbK17/markedit-ruler/releases/download/v0.1.0/markedit-ruler.js
+https://github.com/RobbK17/markedit-ruler/releases/download/v0.1.1/markedit-ruler.js
 ```
 
 Restart MarkEdit when it asks. To install by hand, save that file as:

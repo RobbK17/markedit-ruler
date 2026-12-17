@@ -15,6 +15,28 @@ test('columnAt is 1-based and expands tabs', () => {
   assert.equal(columnAt('ab\tc', 3, 4), 5);
 });
 
+test('offsetAtColumn keeps the caret on a grapheme boundary', () => {
+  const emoji = 'a😀b';
+  assert.equal(offsetAtColumn(emoji, 1, 4), 0);
+  assert.equal(offsetAtColumn(emoji, 2, 4), 1);
+  assert.equal(offsetAtColumn(emoji, 3, 4), 3);
+  assert.equal(columnAt(emoji, 1, 4), 2);
+  assert.equal(columnAt(emoji, 2, 4), 2);
+  assert.equal(columnAt(emoji, 3, 4), 3);
+  const accent = 'e\u0301x';
+  assert.equal(offsetAtColumn(accent, 1, 4), 0);
+  assert.equal(offsetAtColumn(accent, 2, 4), 2);
+  assert.equal(columnAt(accent, 1, 4), 1);
+  assert.equal(columnAt(accent, 2, 4), 2);
+});
+
+test('a wrapped row counts columns from its own start', () => {
+  const text = 'abcdefghijKLM';
+  const row = text.slice(10);
+  assert.equal(columnAt(row, 2, 4), 3);
+  assert.equal(columnAt(text, 12, 4), 13);
+});
+
 test('offsetAtColumn lands on the character that owns the column', () => {
   assert.equal(offsetAtColumn('hello', 1, 4), 0);
   assert.equal(offsetAtColumn('hello', 3, 4), 2);
