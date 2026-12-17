@@ -1,0 +1,37 @@
+# markedit-ruler
+
+A column ruler across the top of [MarkEdit](https://github.com/MarkEdit-app/MarkEdit). Tick marks follow the editor text as it scrolls sideways, and a marker sits on the caret's column. Numbers land on column 1 and every tenth column.
+
+Click a column to move the caret there on the current line. **Extensions → Column Ruler** hides the ruler.
+
+The marks line up with the characters when the editor font is monospace, which is MarkEdit's default. A proportional font still shows the average column width.
+
+## Install
+
+In MarkEdit, open **Extensions → Actions → Install from URL…** and paste:
+
+```
+https://github.com/RobbK17/markedit-ruler/releases/download/v0.1.0/markedit-ruler.js
+```
+
+Restart MarkEdit when it asks. To install by hand, save that file as:
+
+```
+~/Library/Containers/app.cyan.markedit/Data/Documents/scripts/markedit-ruler.js
+```
+
+## Build
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+The build copies `dist/markedit-ruler.js` to:
+
+```
+~/Library/Containers/app.cyan.markedit/Data/Documents/scripts/
+```
+
+Quit MarkEdit and open it again. `npm run build:check` builds without copying.
