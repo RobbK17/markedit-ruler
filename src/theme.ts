@@ -19,4 +19,25 @@ export const rulerTheme = EditorView.baseTheme({
     width: '100%',
     height: '20px',
   },
+  '.cm-line:has(.cm-indent-guides)': {
+    position: 'relative',
+  },
+  '.cm-indent-guides': {
+    position: 'absolute',
+    inset: '0 auto 0 0',
+    width: '0',
+    pointerEvents: 'none',
+  },
+  '.cm-indent-guide': {
+    position: 'absolute',
+    top: '0',
+    bottom: '0',
+    width: '1px',
+  },
+  '&light .cm-indent-guide': {
+    backgroundColor: '#c8c8c8',
+  },
+  '&dark .cm-indent-guide': {
+    backgroundColor: '#4a4a4a',
+  },
 });
